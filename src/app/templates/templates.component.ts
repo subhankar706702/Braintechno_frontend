@@ -62,6 +62,8 @@ export class TemplatesComponent {
 
   deleting = false;
 
+  showCreateTypeDialog = false;
+
 
   constructor(
     public auth:
@@ -249,46 +251,56 @@ export class TemplatesComponent {
   }
 
 
-  async create():
-    Promise<void> {
+  create(): void {
+    this.showCreateTypeDialog = true;
+  }
 
+  closeCreateTypeDialog(): void {
+    this.showCreateTypeDialog = false;
+  }
+
+  async createWithType(pageType: 'single' | 'multi'): Promise<void> {
     try {
-
       this.loading = true;
       this.loadError = '';
-
       this.closeMenu();
+      this.showCreateTypeDialog = false;
+      this.cdr.detectChanges();
 
-      this.cdr
-        .detectChanges();
-
-
-      const item =
-        await this.storage.create();
-
-
-      await this.router.navigate([
-        '/template',
-        item.id
-      ]);
-
+      const item = await this.storage.create();
+      const emptyDesign = {
+        counters: {},
+        body: { rows: [], values: { backgroundColor: '#ffffff', contentWidth: '600px', fontFamily: { label: 'Arial', value: 'arial,helvetica,sans-serif' } } },
+        schemaVersion: 21
+      };
+      const pages = pageType === 'multi' ? [
+        { pageId: 'main-page', name: 'Main Page', icon: 'home', order: 0, design: this.createMultiPageDesign(), html: '', hidden: false, locked: false, isHome: true },
+        { pageId: 'contact-page', name: 'Contact', icon: 'contact_phone', order: 1, design: this.createMultiPageDesign(), html: '', hidden: false, locked: false, isHome: false },
+        { pageId: 'products-page', name: 'Products', icon: 'inventory_2', order: 2, design: this.createMultiPageDesign(), html: '', hidden: false, locked: false, isHome: false }
+      ] : [];
+      const saved = await this.storage.save({ ...item, pageType, pages, design: pageType === 'multi' ? pages[0].design : emptyDesign });
+      await this.router.navigate(['/template', saved.id]);
     } catch (error) {
-
-      console.error(
-        'Failed to create template:',
-        error
-      );
-
-      this.loadError =
-        'Could not create the template.';
-
+      console.error('Failed to create template:', error);
+      this.loadError = 'Could not create the template.';
     } finally {
-
       this.loading = false;
-
-      this.cdr
-        .detectChanges();
+      this.cdr.detectChanges();
     }
+  }
+
+  private createMultiPageDesign(): any {
+    const base = { id: 'default-navbar', type: 'navbar', content: { variant: 'logo-menu' }, style: { background: '#FFFFFF', color: '#0F172A', padding: 18, radius: 0, borderWidth: 0, borderColor: '#E2E8F0' } };
+    const navbar = {
+      ...base,
+      content: { variant: 'logo-menu', brand: 'BRAIN TECHNO', logo: '', logoMediaId: null, logoPosition: 'left', logoShape: 'rounded', logoRadius: 20, logoSize: 42, showBrand: true, links: 'Home, Contact, Products', menuItems: [
+        { label: 'Home', url: '#main-page', icon: 'home', target: '_self', children: [] },
+        { label: 'Contact', url: '#contact-page', icon: 'contact_phone', target: '_self', children: [] },
+        { label: 'Products', url: '#products-page', icon: 'inventory_2', target: '_self', children: [] }
+      ], cta: 'Get Started', ctaUrl: '#', showCta: false, showIcons: false, mobileMenu: true, mobileTrigger: 'menu', mobileLabel: 'Menu', menuAlign: 'right', menuGap: 18 },
+      style: base.style
+    };
+    return { counters: {}, body: { rows: [navbar], values: { backgroundColor: '#ffffff', contentWidth: '600px', fontFamily: { label: 'Arial', value: 'arial,helvetica,sans-serif' } } }, schemaVersion: 21 };
   }
 
 
@@ -345,6 +357,9 @@ export class TemplatesComponent {
 
         description:
           item.description,
+
+        pageType: item.pageType || 'single',
+        pages: structuredClone(item.pages || []),
 
         design:
           structuredClone(

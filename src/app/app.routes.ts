@@ -173,7 +173,7 @@ export const routes: Routes = [
         path: 'campaigns',
         loadComponent: () =>
           import('./campaigns/campaigns.component').then(
-            (m) => m.CampaignsComponent,
+            (m) => m.CampaignPageComponent,
           ),
       },
       {
@@ -309,10 +309,18 @@ export const routes: Routes = [
   },
 
   {
+    path: ':websiteSlug',
+    loadComponent: () =>
+      import('./public/campaign-page.component').then(
+        (m) => m.CampaignPageComponent,
+      ),
+  },
+
+  {
     path: ':businessSlug/:pageSlug',
     loadComponent: () =>
       import('./public/campaign-page.component').then(
-        (m) => m.TemplateApiService,
+        (m) => m.CampaignPageComponent,
       ),
   },
 

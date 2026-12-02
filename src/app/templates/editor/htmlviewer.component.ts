@@ -110,6 +110,7 @@ import {
 
             <iframe
               title="Template preview"
+              sandbox="allow-scripts allow-forms allow-popups"
               [srcdoc]="safeHtml"
             ></iframe>
 

@@ -481,3 +481,22 @@
   }
 
 </div>
+
+@if (showCreateTypeDialog) {
+  <div class="create-type-backdrop" (click)="closeCreateTypeDialog()">
+    <section class="create-type-dialog" role="dialog" aria-modal="true" aria-labelledby="createTypeTitle" (click)="$event.stopPropagation()">
+      <button type="button" class="create-type-close" aria-label="Close" (click)="closeCreateTypeDialog()"><span class="material-symbols-rounded">close</span></button>
+      <h2 id="createTypeTitle">Create New Template</h2>
+      <p>Choose the page type to start your design.</p>
+      <div class="create-type-options">
+        <button type="button" class="create-type-option" (click)="createWithType('single')">
+          <span class="material-symbols-rounded">article</span><strong>Single Page</strong><small>One page design without navigation.</small>
+        </button>
+        <button type="button" class="create-type-option" (click)="createWithType('multi')">
+          <span class="material-symbols-rounded">web</span><strong>Multi Page</strong><small>Multiple pages with navigation added automatically.</small>
+        </button>
+      </div>
+    </section>
+  </div>
+}
+

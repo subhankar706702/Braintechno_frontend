@@ -113,6 +113,13 @@
       </div>
 
 
+      <button type="button" class="tool" (click)="undoWebsite()" [disabled]="!canUndoWebsite || busy() || loading()" title="Undo website change" aria-label="Undo website change">
+        <span class="material-symbols-rounded" aria-hidden="true">undo</span><span>Undo</span>
+      </button>
+      <button type="button" class="tool" (click)="redoWebsite()" [disabled]="!canRedoWebsite || busy() || loading()" title="Redo website change" aria-label="Redo website change">
+        <span class="material-symbols-rounded" aria-hidden="true">redo</span><span>Redo</span>
+      </button>
+
       <button
         type="button"
         class="tool"
@@ -195,6 +202,15 @@
       </div>
 
 
+      <button type="button" class="tool publish" (click)="publishWebsite()" [disabled]="loading() || busy()" title="Publish public website">
+        <span class="material-symbols-rounded" aria-hidden="true">public</span><span>Publish</span>
+      </button>
+      @if (websitePublished) {
+        <button type="button" class="tool" (click)="unpublishWebsite()" [disabled]="loading() || busy()" title="Make website private">
+          <span class="material-symbols-rounded" aria-hidden="true">visibility_off</span><span>Unpublish</span>
+        </button>
+      }
+
       <button
         type="button"
         class="save"
@@ -254,14 +270,57 @@
 
   } @else {
 
-    <section class="unlayer-wrapper">
-      <bt-braintechno-editor
-        #editor
-        [design]="template.design"
-        (ready)="onReady()"
-        (changed)="onChanged()"
-      ></bt-braintechno-editor>
-    </section>
+    <div class="website-editor-workspace" [class.website-editor-workspace--single]="!isMultiplePage" [class.website-editor-workspace--no-pages]="!hasNavigationMenu">
+      <section class="unlayer-wrapper" [class.website-page-locked]="activePage?.locked">
+        @if (activePage?.locked) {
+          <div class="website-page-lock-notice"><span class="material-symbols-rounded">lock</span><strong>{{ activePage.name }} is locked</strong><span>Unlock this page from the page manager to edit its content.</span></div>
+        }
+        <bt-braintechno-editor
+          #editor
+          [design]="template.design"
+          [websiteMode]="website.mode"
+          [navigationAlreadyAdded]="hasNavigationMenu"
+          [managedWebsiteNavigation]="false"
+          (ready)="onReady()"
+          (changed)="onChanged()"
+        ></bt-braintechno-editor>
+      </section>
+
+      @if (hasNavigationMenu) {
+        <aside class="website-page-manager website-page-manager--right" aria-label="Website pages">
+          <section class="website-sidebar-section">
+            <div class="website-page-manager__heading">
+              <div><strong>Pages</strong><small>{{ website.pages.length }} pages · Controlled by Navigation Menu</small></div>
+              <div class="website-sidebar-heading-actions">
+                <button type="button" class="primary-btn" (click)="addPage()"><span class="material-symbols-rounded">add</span> Add page</button>
+                <button type="button" class="website-collapse-btn" (click)="togglePagesPanel()" [attr.aria-expanded]="!pagesPanelCollapsed" aria-label="Toggle Pages panel"><span class="material-symbols-rounded">{{ pagesPanelCollapsed ? 'expand_more' : 'expand_less' }}</span></button>
+              </div>
+            </div>
+            @if (!pagesPanelCollapsed) {
+              <div class="website-page-manager__list">
+                @for (page of website.pages; track page.id; let i = $index) {
+                  <article class="website-page-item" [class.is-active]="page.id === website.activePageId" [class.is-hidden]="page.hidden" [class.is-locked]="page.locked">
+                    <button type="button" class="website-page-item__select" (click)="selectPage(page)" [attr.aria-current]="page.id === website.activePageId ? 'page' : null">
+                      <span class="material-symbols-rounded">{{ page.slug === 'main' ? 'home' : 'article' }}</span>
+                      <span><strong>{{ page.name }}</strong><small>/{{ page.slug }} @if (page.hidden) { · Hidden } @if (page.locked) { · Locked }</small></span>
+                    </button>
+                    <div class="website-page-item__actions">
+                      <button type="button" title="Move up" aria-label="Move page up" [disabled]="i === 0" (click)="movePage(page, -1)"><span class="material-symbols-rounded">keyboard_arrow_up</span></button>
+                      <button type="button" title="Move down" aria-label="Move page down" [disabled]="i === website.pages.length - 1" (click)="movePage(page, 1)"><span class="material-symbols-rounded">keyboard_arrow_down</span></button>
+                      <button type="button" title="Rename" aria-label="Rename page" (click)="renamePage(page)"><span class="material-symbols-rounded">edit</span></button>
+                      <button type="button" title="Duplicate" aria-label="Duplicate page" (click)="duplicatePage(page)"><span class="material-symbols-rounded">content_copy</span></button>
+                      <button type="button" [title]="page.hidden ? 'Show page' : 'Hide page'" [attr.aria-label]="page.hidden ? 'Show page' : 'Hide page'" (click)="togglePageHidden(page)"><span class="material-symbols-rounded">{{ page.hidden ? 'visibility_off' : 'visibility' }}</span></button>
+                      <button type="button" [title]="page.locked ? 'Unlock page' : 'Lock page'" [attr.aria-label]="page.locked ? 'Unlock page' : 'Lock page'" (click)="togglePageLocked(page)"><span class="material-symbols-rounded">{{ page.locked ? 'lock' : 'lock_open' }}</span></button>
+                      <button type="button" title="Delete" aria-label="Delete page" [disabled]="website.pages.length <= 1" (click)="deletePage(page)"><span class="material-symbols-rounded">delete</span></button>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        </aside>
+      }
+    </div>
 
   }
 

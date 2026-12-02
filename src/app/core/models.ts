@@ -30,6 +30,8 @@ export interface TemplateDraft {
 
   name: string;
   description: string;
+  pageType?: 'single' | 'multi';
+  pages?: Array<{ pageId: string; name: string; icon: string; order: number; design: unknown; html?: string; hidden?: boolean; locked?: boolean; isHome?: boolean }> ;
 
   design: unknown;
   html: string;

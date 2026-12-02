@@ -1480,3 +1480,138 @@ mat-icon { width: 20px; height: 20px; font-size: 20px; line-height: 20px; }
   pointer-events: auto;
 }
 
+
+/* =========================================================
+   Elements library: keep every category visible in one
+   continuous, vertically scrollable list.
+   The previous per-grid fixed height caused later groups
+   (Media, Layout, Business, Contact and Marketing) to be
+   clipped when the list was not filtered by search.
+   ========================================================= */
+.bt-panel--left {
+  min-height: 0;
+}
+
+.bt-left-workspace,
+.bt-elements-pane {
+  min-height: 0;
+  height: 100%;
+}
+
+.bt-elements-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bt-element-search {
+  flex: 0 0 auto;
+}
+
+.bt-element-groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: 14px 12px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bt-border, #cbd5e1) transparent;
+}
+
+.bt-element-groups::-webkit-scrollbar {
+  width: 7px;
+}
+
+.bt-element-groups::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--bt-border, #cbd5e1);
+}
+
+.bt-element-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.bt-element-group__title {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 2px 6px;
+  background: var(--surface, var(--bt-surface));
+  color: var(--muted, var(--bt-text-muted));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Each category owns its natural height; scrolling belongs to
+   .bt-element-groups, not to every individual category grid. */
+.bt-element-grid {
+  height: auto !important;
+  min-height: 0;
+  overflow: visible !important;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 9px;
+}
+
+.bt-element-card-wrap {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .bt-element-groups {
+    padding-bottom: 24px;
+  }
+
+  .bt-element-grid {
+    height: auto !important;
+    overflow: visible !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 390px) {
+  .bt-element-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* Independent desktop collapse control for the dynamic Properties panel. */
+.bt-editor-shell.properties-collapsed,
+.bt-editor-shell.properties-collapsed.has-left-presets {
+  grid-template-columns: 248px minmax(0, 1fr) 48px;
+}
+.bt-properties-head__actions { display: inline-flex; align-items: center; gap: 6px; }
+.bt-panel-collapse-toggle {
+  width: 30px; height: 30px; display: inline-grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); color: var(--text-2); cursor: pointer;
+}
+.bt-panel-collapse-toggle:hover { border-color: var(--primary); color: var(--primary); }
+.bt-panel--right.is-collapsed .bt-panel-head { justify-content: center; padding: 8px 4px; }
+.bt-panel--right.is-collapsed .bt-panel-head > div:first-child,
+.bt-panel--right.is-collapsed .bt-mobile-sheet-close { display: none !important; }
+.bt-panel--right.is-collapsed .bt-properties-head__actions { justify-content: center; }
+@media (max-width: 900px) {
+  .bt-editor-shell.properties-collapsed,
+  .bt-editor-shell.properties-collapsed.has-left-presets { grid-template-columns: 210px minmax(0, 1fr); }
+}
+
+.bt-navbar-unavailable { margin: 0 0 8px; }
+.repeat-card--readonly { padding: 8px 10px; }
+.bt-managed-menu-label { color: var(--text-2, #64748b); font-size: 10px; }

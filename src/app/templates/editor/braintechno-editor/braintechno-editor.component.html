@@ -1,4 +1,4 @@
-<div class="bt-editor-shell" [class.has-left-presets]="!!activePresetType" [class.mobile-elements-open]="mobilePanel === 'elements'" [class.mobile-properties-open]="mobilePanel === 'properties'" (click)="clearSelection($event)">
+<div class="bt-editor-shell" [class.properties-collapsed]="propertiesPanelCollapsed" [class.has-left-presets]="!!activePresetType" [class.mobile-elements-open]="mobilePanel === 'elements'" [class.mobile-properties-open]="mobilePanel === 'properties'" (click)="clearSelection($event)">
   <aside class="bt-panel bt-panel--left" (click)="$event.stopPropagation()">
     @if (!activePresetType) {
       <div class="bt-panel-head">
@@ -15,45 +15,56 @@
               <button type="button" (click)="clearElementSearch()" aria-label="Clear search"><mat-icon fontSet="material-symbols-rounded">close</mat-icon></button>
             }
           </div>
-          <div class="bt-element-grid">
-            @for (element of filteredElements; track element.type) {
-              <div class="bt-element-card-wrap">
-                <button
-                  type="button"
-                  class="bt-element-card"
-                  draggable="true"
-                  (dragstart)="onToolDragStart($event, element.type)"
-                  (dragend)="onToolDragEnd()"
-                  (click)="onElementClick(element.type)"
-                >
-                  <span class="bt-element-icon"><mat-icon fontSet="material-symbols-rounded">{{ element.icon }}</mat-icon></span>
-                  @if (isElementPinned(element.type)) {
-                    <span class="bt-element-pinned-mark" title="Pinned"><mat-icon fontSet="material-symbols-rounded">keep</mat-icon></span>
-                  }
-                  <span class="bt-element-name">{{ element.label }}</span>
-                </button>
-
-                <button type="button" class="bt-element-menu-trigger" (click)="toggleElementMenu(element.type, $event)" aria-label="Element menu">
-                  <mat-icon fontSet="material-symbols-rounded">more_vert</mat-icon>
-                </button>
-
-                @if (elementMenuType === element.type) {
-                  <div class="bt-element-menu" (click)="$event.stopPropagation()">
-                    <button type="button" (click)="toggleElementPin(element.type, $event); closeElementMenu()">
-                      <mat-icon fontSet="material-symbols-rounded">{{ isElementPinned(element.type) ? 'keep_off' : 'keep' }}</mat-icon>
-                      <span>{{ isElementPinned(element.type) ? 'Unpin element' : 'Pin element' }}</span>
-                    </button>
-                    <button type="button" (click)="openElementStylesFromMenu(element.type, $event)">
-                      <mat-icon fontSet="material-symbols-rounded">style</mat-icon>
-                      <span>View styles</span>
-                    </button>
-                    <button type="button" (click)="addDefaultElementFromMenu(element.type, $event)">
-                      <mat-icon fontSet="material-symbols-rounded">add_circle</mat-icon>
-                      <span>Add default</span>
-                    </button>
-                  </div>
+          <div class="bt-element-groups">
+            @for (group of filteredElementGroups; track group.label) {
+              <section class="bt-element-group">
+                <h3 class="bt-element-group__title">{{ group.label }}</h3>
+                @if (group.label === 'Contact' && websiteMode === 'single') {
+                  <div class="bt-info-box bt-navbar-unavailable"><mat-icon fontSet="material-symbols-rounded">info</mat-icon><span>Navigation Bar not used in this page</span></div>
                 }
-              </div>
+                <div class="bt-element-grid">
+                  @for (element of group.items; track element.type) {
+                    <div class="bt-element-card-wrap">
+                      <button
+                        type="button"
+                        class="bt-element-card"
+                        draggable="true"
+                        (dragstart)="onToolDragStart($event, element.type)"
+                        (dragend)="onToolDragEnd()"
+                        (click)="onElementClick(element.type)"
+                        [disabled]="isElementDisabled(element.type)"
+                        [class.is-disabled]="isElementDisabled(element.type)"
+                        [attr.title]="isElementDisabled(element.type) ? (websiteMode === 'single' && element.type === 'navbar' ? 'Navigation Bar not used in this page' : 'A Navigation Menu is already added to this website') : element.label"
+                      >
+                        <span class="bt-element-icon"><mat-icon fontSet="material-symbols-rounded">{{ element.icon }}</mat-icon></span>
+                        @if (isElementPinned(element.type)) {
+                          <span class="bt-element-pinned-mark" title="Pinned"><mat-icon fontSet="material-symbols-rounded">keep</mat-icon></span>
+                        }
+                        <span class="bt-element-name">{{ element.label }}</span>
+                      </button>
+                      <button type="button" class="bt-element-menu-trigger" (click)="toggleElementMenu(element.type, $event)" aria-label="Element menu">
+                        <mat-icon fontSet="material-symbols-rounded">more_vert</mat-icon>
+                      </button>
+                      @if (elementMenuType === element.type) {
+                        <div class="bt-element-menu" (click)="$event.stopPropagation()">
+                          <button type="button" (click)="toggleElementPin(element.type, $event); closeElementMenu()">
+                            <mat-icon fontSet="material-symbols-rounded">{{ isElementPinned(element.type) ? 'keep_off' : 'keep' }}</mat-icon>
+                            <span>{{ isElementPinned(element.type) ? 'Unpin element' : 'Pin element' }}</span>
+                          </button>
+                          <button type="button" (click)="openElementStylesFromMenu(element.type, $event)">
+                            <mat-icon fontSet="material-symbols-rounded">style</mat-icon>
+                            <span>View styles</span>
+                          </button>
+                          <button type="button" [disabled]="isElementDisabled(element.type)" (click)="addDefaultElementFromMenu(element.type, $event)">
+                            <mat-icon fontSet="material-symbols-rounded">add_circle</mat-icon>
+                            <span>Add default</span>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </section>
             }
             @if (!filteredElements.length) {
               <div class="bt-element-empty"><mat-icon fontSet="material-symbols-rounded">search_off</mat-icon><strong>No elements found</strong><span>Try another search.</span></div>
@@ -231,9 +242,16 @@
     </div>
   </section>
 
-  <aside class="bt-panel bt-panel--right" (click)="$event.stopPropagation()">
-    @if (selected; as block) {
-      <div class="bt-panel-head"><div><strong>Properties</strong><span>{{ block.type | titlecase }} @if (selectedIsNested) { · Inside Block }</span></div><button type="button" class="bt-mobile-sheet-close" (click)="closeMobilePanel()" aria-label="Close properties"><mat-icon fontSet="material-symbols-rounded">close</mat-icon></button></div>
+  <aside class="bt-panel bt-panel--right" [class.is-collapsed]="propertiesPanelCollapsed" (click)="$event.stopPropagation()">
+    <div class="bt-panel-head bt-properties-head">
+      <div><strong>Properties</strong><span>{{ propertiesPanelCollapsed ? 'Panel collapsed' : (selected ? (selected.type | titlecase) : 'Select an element') }} @if (selectedIsNested && !propertiesPanelCollapsed) { · Inside Block }</span></div>
+      <div class="bt-properties-head__actions">
+        <button type="button" class="bt-panel-collapse-toggle" (click)="togglePropertiesPanel()" [attr.aria-expanded]="!propertiesPanelCollapsed" [attr.aria-label]="propertiesPanelCollapsed ? 'Expand Properties panel' : 'Collapse Properties panel'"><mat-icon fontSet="material-symbols-rounded">{{ propertiesPanelCollapsed ? 'chevron_left' : 'chevron_right' }}</mat-icon></button>
+        <button type="button" class="bt-mobile-sheet-close" (click)="closeMobilePanel()" aria-label="Close properties"><mat-icon fontSet="material-symbols-rounded">close</mat-icon></button>
+      </div>
+    </div>
+    @if (!propertiesPanelCollapsed) {
+      @if (selected; as block) {
       <div class="bt-properties">
         @if (presetOptions(block.type).length) {
           <label>Style
@@ -253,25 +271,49 @@
             <label>Gap (px)<input type="number" [(ngModel)]="block.style['gap']" (ngModelChange)="updateSelected()"></label>
           }
           @case ('navbar') {
-            <label>Brand<input [(ngModel)]="block.content['brand']" (ngModelChange)="updateSelected()"></label>
-            <div class="bt-media-field"><span class="bt-field-label">Logo</span>@if (block.content['logo']) { <img class="bt-media-preview bt-media-preview--small" [src]="block.content['logo']" alt="Navbar logo"> }<div class="bt-media-actions"><button type="button" class="bt-media-choose" (click)="openMediaPicker(block.content, 'logo', 'logoMediaId', 'Choose navbar logo')"><mat-icon fontSet="material-symbols-rounded">photo_library</mat-icon>{{ block.content['logo'] ? 'Change logo' : 'Choose from gallery' }}</button>@if (block.content['logo']) { <button type="button" class="bt-media-remove" (click)="clearMedia(block.content, 'logo', 'logoMediaId')">Remove</button> }</div></div>
-            <div class="bt-info-box"><mat-icon fontSet="material-symbols-rounded">devices</mat-icon><span>Responsive navbar: desktop menus + mobile hamburger in published output.</span></div>
+            <label>Website / Brand Name<input [(ngModel)]="block.content['brand']" (ngModelChange)="updateSelected()" maxlength="100"></label>
+            <div class="bt-media-field">
+              <span class="bt-field-label">Website Logo</span>
+              @if (block.content['logo']) { <img class="bt-media-preview bt-media-preview--small" [src]="block.content['logo']" alt="Navbar logo"> }
+              <div class="bt-media-actions">
+                <button type="button" class="bt-media-choose" (click)="openMediaPicker(block.content, 'logo', 'logoMediaId', 'Choose navbar logo')"><mat-icon fontSet="material-symbols-rounded">photo_library</mat-icon>{{ block.content['logo'] ? 'Change logo' : 'Choose from gallery' }}</button>
+                @if (block.content['logo']) { <button type="button" class="bt-media-remove" (click)="clearMedia(block.content, 'logo', 'logoMediaId')">Remove</button> }
+              </div>
+            </div>
+            <div class="bt-inline-fields">
+              <label>Logo size (px)<input type="number" min="24" max="120" [(ngModel)]="block.content['logoSize']" (ngModelChange)="updateSelected()"></label>
+              <label>Logo position<select [(ngModel)]="block.content['logoPosition']" (ngModelChange)="updateSelected()"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+            </div>
+            <div class="bt-inline-fields">
+              <label>Background<input type="color" [(ngModel)]="block.style['background']" (ngModelChange)="updateSelected()"></label>
+              <label>Brand text color<input type="color" [(ngModel)]="block.style['color']" (ngModelChange)="updateSelected()"></label>
+            </div>
+            <div class="bt-inline-fields">
+              <label>Menu text color<input type="color" [(ngModel)]="block.style['menuColor']" (ngModelChange)="updateSelected()"></label>
+              <label>Padding (px)<input type="number" min="0" max="80" [(ngModel)]="block.style['padding']" (ngModelChange)="updateSelected()"></label>
+            </div>
+            <div class="bt-inline-fields">
+              <label>Menu gap (px)<input type="number" min="4" max="60" [(ngModel)]="block.content['menuGap']" (ngModelChange)="updateSelected()"></label>
+              <label>Button background<input type="color" [(ngModel)]="block.style['buttonBg']" (ngModelChange)="updateSelected()"></label>
+            </div>
+            <label>Button text color<input type="color" [(ngModel)]="block.style['buttonText']" (ngModelChange)="updateSelected()"></label>
+            <label>Menu alignment<select [(ngModel)]="block.content['menuAlign']" (ngModelChange)="updateSelected()"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['showBrand']" (ngModelChange)="updateSelected()"><span>Show brand name</span></label>
+            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['showIcons']" (ngModelChange)="updateSelected()"><span>Show menu icons</span></label>
+            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['mobileMenu']" (ngModelChange)="updateSelected()"><span>Mobile hamburger menu</span></label>
+            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['showCta']" (ngModelChange)="updateSelected()"><span>Show call-to-action button</span></label>
+            @if (block.content['showCta']) {
+              <label>Button text<input [(ngModel)]="block.content['cta']" (ngModelChange)="updateSelected()"></label>
+              <label>Button URL<input [(ngModel)]="block.content['ctaUrl']" (ngModelChange)="updateSelected()"></label>
+            }
+            <div class="bt-info-box"><mat-icon fontSet="material-symbols-rounded">sync</mat-icon><span>Menu pages are controlled from the Pages panel. Add, rename, hide, reorder or delete pages there.</span></div>
             <div class="repeat-editor">
               @for (item of block.content['menuItems']; track $index) {
-                <div class="repeat-card">
-                  <div class="repeat-card__head"><strong>Menu {{ $index + 1 }}</strong><span><button type="button" (click)="moveRepeatItem(block, 'menuItems', $index, -1)">↑</button><button type="button" (click)="moveRepeatItem(block, 'menuItems', $index, 1)">↓</button><button type="button" (click)="removeRepeatItem(block, 'menuItems', $index, 1)">×</button></span></div>
-                  <label>Label<input [(ngModel)]="item.label" (ngModelChange)="updateSelected()"></label>
-                  <label>URL / route<input [(ngModel)]="item.url" (ngModelChange)="updateSelected()"></label>
-                  <label>Icon<input [(ngModel)]="item.icon" (ngModelChange)="updateSelected()" placeholder="home, call, store..."></label>
-                  <label>Open<select [(ngModel)]="item.target" (ngModelChange)="updateSelected()"><option value="_self">Same tab</option><option value="_blank">New tab</option></select></label>
+                <div class="repeat-card repeat-card--readonly">
+                  <div class="repeat-card__head"><strong>{{ item.label }}</strong><span class="bt-managed-menu-label">{{ item.url }}</span></div>
                 </div>
               }
             </div>
-            <button type="button" class="bt-add-repeat" (click)="addRepeatItem(block, 'menuItems')">+ Add menu</button>
-            <label>CTA text<input [(ngModel)]="block.content['cta']" (ngModelChange)="updateSelected()"></label>
-            <label>CTA URL<input [(ngModel)]="block.content['ctaUrl']" (ngModelChange)="updateSelected()"></label>
-            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['showIcons']" (ngModelChange)="updateSelected()"><span>Show menu icons</span></label>
-            <label class="bt-check"><input type="checkbox" [(ngModel)]="block.content['mobileMenu']" (ngModelChange)="updateSelected()"><span>Mobile hamburger menu</span></label>
           }
           @case ('hero') {
             <label>Eyebrow<input [(ngModel)]="block.content['eyebrow']" (ngModelChange)="updateSelected()"></label>
@@ -522,8 +564,9 @@
         }
       </div>
       <div class="bt-property-footer"><button type="button" class="bt-danger" (click)="remove(block)"><mat-icon fontSet="material-symbols-rounded">delete</mat-icon>{{ selectedIsNested ? 'Delete inside element' : 'Delete element' }}</button></div>
-    } @else {
-      <div class="bt-no-selection"><mat-icon fontSet="material-symbols-rounded">touch_app</mat-icon><h3>Select an element</h3><p>Click any block on the canvas to edit its content and style.</p></div>
+      } @else {
+        <div class="bt-no-selection"><mat-icon fontSet="material-symbols-rounded">touch_app</mat-icon><h3>Select an element</h3><p>Click any block on the canvas to edit its content and style.</p></div>
+      }
     }
   </aside>
 

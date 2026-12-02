@@ -123,7 +123,13 @@ export function renderNavbarBlock(
             }
           };
 
-          const p = presets[variant] || presets['logo-menu-button'];
+          const p = { ...(presets[variant] || presets['logo-menu-button']) };
+          if (String(s.background || '').trim()) p.bg = String(s.background).trim();
+          if (String(s.color || '').trim()) p.color = String(s.color).trim();
+          if (String(s.menuColor || '').trim()) p.menuColor = String(s.menuColor).trim();
+          if (String(s.buttonBg || '').trim()) p.ctaBg = String(s.buttonBg).trim();
+          if (String(s.buttonText || '').trim()) p.ctaColor = String(s.buttonText).trim();
+          if (s.padding !== undefined && s.padding !== null && s.padding !== '') p.pad = Math.max(0, Math.min(80, Number(s.padding) || 0));
           const isDark = variant === 'dark' || variant === 'mobile-first';
           const showBrand = c.showBrand !== false;
           const logoHtml = logo

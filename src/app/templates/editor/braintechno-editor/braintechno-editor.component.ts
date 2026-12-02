@@ -140,6 +140,9 @@ interface EditorDesign {
 })
 export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   @Input() design: unknown;
+  @Input() websiteMode: 'single' | 'multiple' = 'multiple';
+  @Input() navigationAlreadyAdded = false;
+  @Input() managedWebsiteNavigation = false;
   @Output() readonly ready = new EventEmitter<void>();
   @Output() readonly changed = new EventEmitter<void>();
 
@@ -154,7 +157,7 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   readonly elements = [
     { type: 'section', label: 'Section', icon: 'view_quilt' },
     { type: 'block', label: 'Block', icon: 'dashboard_customize' },
-    { type: 'navbar', label: 'Navbar', icon: 'web_asset' },
+    { type: 'navbar', label: 'Navigation Menu', icon: 'web_asset' },
     { type: 'hero', label: 'Hero', icon: 'view_day' },
     { type: 'services', label: 'Services', icon: 'grid_view' },
     { type: 'testimonial', label: 'Testimonial', icon: 'reviews' },
@@ -212,6 +215,7 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   elementSearch = '';
   elementMenuType = '';
   mobilePanel: 'none' | 'elements' | 'properties' = 'none';
+  propertiesPanelCollapsed = false;
   readonly pinnedElementTypes = new Set<string>(this.readPinnedElements());
   initialized = false;
 
@@ -283,14 +287,28 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
     return this.buildDesign();
   }
 
+  /** Update page-derived menu entries without creating another editor history event. */
+  syncManagedNavigationItems(items: Array<Record<string, any>>): void {
+    const navbar = this.blocks.find(block => block.type === 'navbar');
+    if (!navbar) return;
+    navbar.content = navbar.content || {};
+    navbar.content['menuItems'] = this.clone(items || []);
+  }
+
   async exportHtml(): Promise<{ html: string; design: EditorDesign }> {
     const design = this.buildDesign();
     return { design, html: this.buildHtml(design) };
   }
 
+  isElementDisabled(type: string): boolean {
+    if (type === 'navbar') return this.websiteMode === 'single' || this.navigationAlreadyAdded || this.blocks.some(block => block.type === 'navbar');
+    return ['html', 'form', 'scanner'].includes(type);
+  }
+
   get filteredElements(): Array<{ type: string; label: string; icon: string }> {
     const query = this.elementSearch.trim().toLowerCase();
     return this.elements
+      .filter(element => !['html', 'form', 'scanner', 'template'].includes(element.type))
       .filter(element => !query || element.label.toLowerCase().includes(query) || element.type.toLowerCase().includes(query))
       .slice()
       .sort((a, b) => {
@@ -298,6 +316,18 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
         const bPinned = this.isElementPinned(b.type) ? 1 : 0;
         return bPinned - aPinned;
       });
+  }
+
+  get filteredElementGroups(): Array<{ label: string; items: Array<{ type: string; label: string; icon: string }> }> {
+    const groups = [
+      { label: 'Text', types: ['heading', 'text', 'link'] },
+      { label: 'Media', types: ['image', 'video', 'slider', 'gallery', 'media'] },
+      { label: 'Layout', types: ['section', 'block', 'divider', 'spacer', 'tabs', 'timeline'] },
+      { label: 'Business', types: ['hero', 'services', 'product', 'ecommerce', 'pricing', 'stats', 'team', 'testimonial', 'faq', 'chart', 'counter', 'rating', 'offer', 'timer'] },
+      { label: 'Contact', types: ['navbar', 'contact', 'whatsapp', 'map', 'footer'] },
+      { label: 'Marketing', types: ['button', 'icon', 'social', 'popup', 'floating'] }
+    ];
+    return groups.map(group => ({ label: group.label, items: this.filteredElements.filter(item => group.types.includes(item.type)) })).filter(group => group.items.length > 0);
   }
 
   isElementPinned(type: string): boolean {
@@ -366,6 +396,7 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   }
 
   onElementClick(type: string): void {
+    if (this.isElementDisabled(type)) return;
     this.elementMenuType = '';
     if (!this.hasPresets(type)) {
       this.addElement(type);
@@ -510,12 +541,14 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   }
 
   addElement(type: string, index?: number, preset?: string): void {
-    if (!this.isElementType(type) || type === 'template' || type === 'ecommerce') return;
+    if (!this.isElementType(type) || ['template', 'ecommerce', 'html', 'form', 'scanner'].includes(type) || this.isElementDisabled(type)) return;
     this.pushHistory();
     const block = this.createBlock(type, preset || this.defaultPreset(type));
-    const insertAt = Number.isInteger(index)
-      ? Math.max(0, Math.min(index as number, this.blocks.length))
-      : this.insertIndexAfterSelection();
+    const insertAt = type === 'navbar'
+      ? 0
+      : Number.isInteger(index)
+        ? Math.max(0, Math.min(index as number, this.blocks.length))
+        : this.insertIndexAfterSelection();
     this.blocks.splice(insertAt, 0, block);
     this.selectedId = block.id;
     this.clearNestedSelection();
@@ -636,6 +669,10 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
     this.commitChange();
   }
 
+  togglePropertiesPanel(): void {
+    this.propertiesPanelCollapsed = !this.propertiesPanelCollapsed;
+  }
+
   updateSelected(): void {
     this.commitChange();
   }
@@ -643,6 +680,16 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   onPreviewClick(event: MouseEvent, block: EditorBlock): void {
     const target = event.target as HTMLElement | null;
     if (!target) return;
+
+    if (block.type === 'navbar') {
+      const link = target.closest<HTMLAnchorElement>('a[href]');
+      if (link) {
+        // Navigation is edited through the Pages panel; never leave the editor while selecting a menu item.
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
 
     if (block.type === 'tabs') {
       const tab = target.closest<HTMLElement>('[data-tab-btn]');
@@ -1121,6 +1168,7 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
   }
 
   onToolDragStart(event: DragEvent, type: string): void {
+    if (this.isElementDisabled(type)) { event.preventDefault(); return; }
     this.draggingType = type;
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'copy';
@@ -1575,7 +1623,7 @@ export class BraintechnoEditorComponent implements OnChanges, OnDestroy {
       case 'rating': return renderRatingBlock(this, block, common);
       case 'chart': return renderChartBlock(this, block, common);
       case 'media': return renderMediaBlock(this, block, common);
-      case 'navbar': return renderNavbarBlock(block, common, { escape: (value) => this.escape(value), attr: (value) => this.attr(value) });
+      case 'navbar': return this.managedWebsiteNavigation ? '' : renderNavbarBlock(block, common, { escape: (value) => this.escape(value), attr: (value) => this.attr(value) });
       case 'hero': return renderHeroBlock(this, block, common);
       case 'services': return renderServicesBlock(this, block, common);
       case 'testimonial': return renderTestimonialBlock(this, block, common);

@@ -49,6 +49,8 @@ export class TemplateStorageService {
       this.http.post<unknown>(this.api, {
         name,
         description: '',
+        pageType: 'single',
+        pages: [],
         design: this.emptyDesign(),
         html: '',
         status: 'draft'
@@ -72,6 +74,8 @@ export class TemplateStorageService {
         {
           name: item.name,
           description: item.description,
+          pageType: item.pageType || 'single',
+          pages: item.pages || [],
           design: item.design,
           html: item.html,
           status: item.status,
@@ -127,6 +131,8 @@ export class TemplateStorageService {
         'Untitled Template'
       ),
       description: String(value?.description || ''),
+      pageType: value?.pageType === 'multi' ? 'multi' : 'single',
+      pages: Array.isArray(value?.pages) ? value.pages : [],
       design:
         design && typeof design === 'object'
           ? design
